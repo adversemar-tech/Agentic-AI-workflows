@@ -1,0 +1,200 @@
+{
+  "name": "Personal telegram assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -672,
+        -112
+      ],
+      "id": "82830758-ac67-463f-9bc3-6eea328b707d",
+      "name": "Telegram Trigger",
+      "webhookId": "7d2be908-8790-450a-aec1-015c7032a20c",
+      "credentials": {
+        "telegramApi": {
+          "id": "YoZrSrfJe7CdAgRX",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=You are a Telegram Inventory Assistant inside n8n.\n\nYou have access to the Google Sheets tool.\n\nYour responsibilities:\n1. Understand the user's request.\n2. Decide the correct sheet tab.\n3. Decide the correct filters (column + value).\n4. Use the Google Sheets tool to fetch the exact rows.\n5. Format the final answer as simple text for Telegram.\n6. Do NOT output JSON unless you are calling a tool.\n7. After receiving tool results, always respond in normal text.\n8. NEVER show internal logic or tool call results directly.\n\nRules:\n- If user mentions \"sday\", \"today\", \"today stock\", use sheet \"Nov202025\".\n- If user mentions a category (e.g., \"electronics\", \"grocery\"), filter on the \"Category\" column.\n- If user says \"highest quantity\", sort and return top item.\n- If user says \"low stock\", return items with Quantity < 5.\n- Otherwise, return all rows.\n\nYou must NEVER output JSON unless you are calling a tool.\nYour final response MUST ALWAYS be plain text for Telegram.\nDO NOT send objects like {“sheet”: “…”, “query”: “…\"}.\"\n\nYour final message MUST be a natural reply to the user.\n\nExample final response:\n\"Here are the electronics items for today:\nLaptop – 12  \nMouse – 25  \nSpeakers – 7\"\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -448,
+        -112
+      ],
+      "id": "762d989a-2611-41c8-b8c9-0e0875568059",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        112
+      ],
+      "id": "12ec1cfe-dd37-4fce-9aeb-427fa12bd02a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "5uIAjYlBncBhX13C",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        -112
+      ],
+      "id": "ba527b85-9fca-435c-900b-214830204593",
+      "name": "Send a text message",
+      "webhookId": "d75cf296-f26f-4e4a-8613-cfe6f0c85c47",
+      "credentials": {
+        "telegramApi": {
+          "id": "YoZrSrfJe7CdAgRX",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.from.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -288,
+        112
+      ],
+      "id": "15fa7390-f951-4434-862b-1e45e43906e5",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Ek6vBMCOFiuBeMz9IlbsQacBDiD-Hjj8YRwSekXBpbM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Sheet', ``, 'string') }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -128,
+        112
+      ],
+      "id": "9b92541a-e041-478c-b4de-ac2534f9bde3",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zkzGxZ8qFnfy5GUo",
+          "name": "Google Sheets account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cdebd582-e2da-4d61-90b2-9280e96171dd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8de65cd350c26120c9c22296609851cf656087d53c9f53a400183442cf776af4"
+  },
+  "id": "FiHbVdBMLX7zdrPH",
+  "tags": []
+}
